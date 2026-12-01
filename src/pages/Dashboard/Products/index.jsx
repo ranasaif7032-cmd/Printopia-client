@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@/config/api'
 import {
-  Button, Card, Col, Form, Image, Input, InputNumber, Modal, Row,
+  Button, Card, Col, Form, Image, Input, InputNumber, Modal, Progress, Row,
   Select, Space, Table, Tag, Typography, Popconfirm, Switch, Tooltip
 } from 'antd'
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined,
   PictureOutlined, VideoCameraOutlined, PlayCircleOutlined,
-  CloseCircleOutlined, EyeOutlined
+  CloseCircleOutlined, EyeOutlined, CheckCircleOutlined, LoadingOutlined
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { formatCurrency } from '@/utils/format'
@@ -44,12 +44,17 @@ const Products = () => {
   const image2InputRef = useRef(null)
   const preview2UrlRef = useRef(null)
 
-  // Video Upload States
+  // Video Upload States (Direct Cloudinary Upload)
   const [videoFile, setVideoFile] = useState(null)
   const [videoPreview, setVideoPreview] = useState(null)
+  const [uploadedVideoUrl, setUploadedVideoUrl] = useState(null)
+  const [videoUploading, setVideoUploading] = useState(false)
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0)
+  const [videoUploadError, setVideoUploadError] = useState(null)
   const [removeVideo, setRemoveVideo] = useState(false)
   const videoInputRef = useRef(null)
   const videoPreviewUrlRef = useRef(null)
+  const videoXhrRef = useRef(null)
 
   // Table Video Player Modal
   const [tableVideoModalOpen, setTableVideoModalOpen] = useState(false)
@@ -85,6 +90,10 @@ const Products = () => {
       URL.revokeObjectURL(preview2UrlRef.current)
       preview2UrlRef.current = null
     }
+    if (videoXhrRef.current) {
+      videoXhrRef.current.abort()
+      videoXhrRef.current = null
+    }
     if (videoPreviewUrlRef.current) {
       URL.revokeObjectURL(videoPreviewUrlRef.current)
       videoPreviewUrlRef.current = null
@@ -97,6 +106,10 @@ const Products = () => {
     setRemoveImage2(false)
     setVideoFile(null)
     setVideoPreview(null)
+    setUploadedVideoUrl(null)
+    setVideoUploading(false)
+    setVideoUploadProgress(0)
+    setVideoUploadError(null)
     setRemoveVideo(false)
     if (image1InputRef.current) image1InputRef.current.value = ''
     if (image2InputRef.current) image2InputRef.current.value = ''
@@ -128,6 +141,7 @@ const Products = () => {
     setImage1Preview(img1)
     setImage2Preview(img2)
     setVideoPreview(product.videoURL || null)
+    setUploadedVideoUrl(product.videoURL || null)
     setModalOpen(true)
   }
 
@@ -207,13 +221,93 @@ const Products = () => {
     if (image2InputRef.current) image2InputRef.current.value = ''
   }
 
+  const uploadVideoDirectlyToCloudinary = async (file) => {
+    if (!file) return
+    if (videoXhrRef.current) {
+      videoXhrRef.current.abort()
+      videoXhrRef.current = null
+    }
+
+    setVideoUploading(true)
+    setVideoUploadProgress(0)
+    setVideoUploadError(null)
+    setUploadedVideoUrl(null)
+
+    try {
+      const sig = await api.post('/upload/signature', { folder: 'products/videos' })
+      if (!sig?.signature || !sig?.cloudName || !sig?.apiKey) {
+        throw new Error('Invalid Cloudinary signature response from server.')
+      }
+
+      const cloudFormData = new FormData()
+      cloudFormData.append('file', file)
+      cloudFormData.append('api_key', sig.apiKey)
+      cloudFormData.append('timestamp', String(sig.timestamp))
+      cloudFormData.append('signature', sig.signature)
+      cloudFormData.append('folder', sig.folder)
+
+      const secureUrl = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        videoXhrRef.current = xhr
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`)
+
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && event.total > 0) {
+            const pct = Math.min(99, Math.round((event.loaded / event.total) * 100))
+            setVideoUploadProgress(pct)
+          }
+        }
+
+        xhr.onload = () => {
+          videoXhrRef.current = null
+          let parsed
+          try {
+            parsed = JSON.parse(xhr.responseText || '{}')
+          } catch {
+            parsed = null
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && parsed?.secure_url) {
+            resolve(parsed.secure_url)
+          } else {
+            const msg = parsed?.error?.message || `Cloudinary upload failed (${xhr.status})`
+            reject(new Error(msg))
+          }
+        }
+
+        xhr.onerror = () => {
+          videoXhrRef.current = null
+          reject(new Error('Network error while uploading video directly to Cloudinary.'))
+        }
+
+        xhr.onabort = () => {
+          videoXhrRef.current = null
+          reject(new Error('UPLOAD_ABORTED'))
+        }
+
+        xhr.send(cloudFormData)
+      })
+
+      setUploadedVideoUrl(secureUrl)
+      setVideoUploadProgress(100)
+      setVideoUploadError(null)
+      setVideoUploading(false)
+      window.toastify?.('Video uploaded to Cloudinary successfully!', 'success')
+    } catch (err) {
+      if (err?.message === 'UPLOAD_ABORTED') return
+      const errMsg = err?.message || 'Failed to upload video to Cloudinary.'
+      setVideoUploadError(errMsg)
+      setVideoUploading(false)
+      window.toastify?.(errMsg, 'error')
+    }
+  }
+
   const handleVideoSelect = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
 
     const allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime']
     if (!allowedTypes.includes(file.type)) {
-      window.toastify?.('Invalid video format. Supported formats: MP4, WEBM.', 'error') || alert('Invalid video format.')
+      window.toastify?.('Invalid video format. Supported formats: MP4, WEBM, MOV.', 'error') || alert('Invalid video format.')
       e.target.value = ''
       return
     }
@@ -232,15 +326,24 @@ const Products = () => {
     setVideoFile(file)
     setVideoPreview(url)
     setRemoveVideo(false)
+    uploadVideoDirectlyToCloudinary(file)
   }
 
   const handleRemoveVideo = () => {
+    if (videoXhrRef.current) {
+      videoXhrRef.current.abort()
+      videoXhrRef.current = null
+    }
     if (videoPreviewUrlRef.current) {
       URL.revokeObjectURL(videoPreviewUrlRef.current)
       videoPreviewUrlRef.current = null
     }
     setVideoFile(null)
     setVideoPreview(null)
+    setUploadedVideoUrl(null)
+    setVideoUploading(false)
+    setVideoUploadProgress(0)
+    setVideoUploadError(null)
     setRemoveVideo(true)
     if (videoInputRef.current) videoInputRef.current.value = ''
   }
@@ -266,6 +369,14 @@ const Products = () => {
   }
 
   const handleSubmit = async () => {
+    if (videoUploading) {
+      window.toastify?.('Video is still uploading to Cloudinary. Please wait until it completes.', 'warning')
+      return
+    }
+    if (videoUploadError) {
+      window.toastify?.('Video upload failed. Please retry or remove the video before saving.', 'error')
+      return
+    }
     try {
       const values = await form.validateFields()
       setUploading(true)
@@ -303,11 +414,11 @@ const Products = () => {
         formData.append('imageURL2', editingProduct.imageURL2 || editingProduct.images[1])
       }
 
-      // Handle Video data
-      if (videoFile) {
-        formData.append('video', videoFile)
-      } else if (removeVideo) {
+      // Handle Video data (URL only; binary is uploaded directly to Cloudinary from browser)
+      if (removeVideo) {
         formData.append('removeVideo', 'true')
+      } else if (uploadedVideoUrl) {
+        formData.append('videoURL', uploadedVideoUrl)
       } else if (editingProduct && editingProduct.videoURL) {
         formData.append('videoURL', editingProduct.videoURL)
       }
@@ -533,7 +644,14 @@ const Products = () => {
           setSelectedParentCategory(null)
         }}
         confirmLoading={uploading}
-        okText={uploading ? 'Uploading & Saving...' : (editingProduct ? 'Update Product' : 'Create Product')}
+        okButtonProps={{ disabled: videoUploading }}
+        okText={
+          uploading
+            ? 'Saving Product...'
+            : videoUploading
+              ? `Uploading Video (${videoUploadProgress}%)...`
+              : (editingProduct ? 'Update Product' : 'Create Product')
+        }
         width={Math.min(760, window.innerWidth - 32)}
         style={{ maxWidth: 'calc(100vw - 32px)' }}
       >
@@ -775,14 +893,14 @@ const Products = () => {
                   <input
                     ref={videoInputRef}
                     type="file"
-                    accept=".mp4,.webm,video/mp4,video/webm"
+                    accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
                     onChange={handleVideoSelect}
                     style={{ display: 'none' }}
                   />
 
                   {videoPreview ? (
                     <div style={{
-                      border: '1px solid var(--border-color)',
+                      border: `1px solid ${videoUploadError ? '#ff4d4f' : 'var(--border-color)'}`,
                       borderRadius: 10,
                       padding: 10,
                       background: 'var(--bg-secondary)',
@@ -797,7 +915,26 @@ const Products = () => {
                           style={{ maxHeight: 125, width: '100%', outline: 'none' }}
                         />
                       </div>
-                      <div style={{ marginTop: 8, display: 'flex', gap: 6, justifyContent: 'center' }}>
+                      {(videoUploading || videoUploadError || (videoFile && uploadedVideoUrl)) && (
+                        <div style={{ marginTop: 8, textAlign: 'left' }}>
+                          <Progress
+                            percent={videoUploading ? videoUploadProgress : 100}
+                            size="small"
+                            status={videoUploadError ? 'exception' : videoUploading ? 'active' : 'success'}
+                          />
+                          <div style={{ fontSize: '0.73rem', marginTop: 2, color: videoUploadError ? '#ff4d4f' : videoUploading ? '#0866F5' : '#52c41a', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            {videoUploading && <><LoadingOutlined /> Uploading directly to Cloudinary...</>}
+                            {!videoUploading && !videoUploadError && uploadedVideoUrl && <><CheckCircleOutlined /> Uploaded to Cloudinary</>}
+                            {videoUploadError && <span>{videoUploadError}</span>}
+                          </div>
+                        </div>
+                      )}
+                      <div style={{ marginTop: 8, display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                        {videoUploadError && videoFile && (
+                          <Button size="small" type="primary" icon={<ReloadOutlined />} onClick={() => uploadVideoDirectlyToCloudinary(videoFile)}>
+                            Retry
+                          </Button>
+                        )}
                         <Button size="small" icon={<VideoCameraOutlined />} onClick={() => videoInputRef.current?.click()}>
                           Replace
                         </Button>
