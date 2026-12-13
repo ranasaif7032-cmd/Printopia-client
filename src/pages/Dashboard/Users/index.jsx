@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@/config/api'
 import { useAuth } from '@/context/Auth'
-import { Button, Card, Col, Form, Input, Modal, Popconfirm, Row, Select, Space, Table, Tag, Typography, Avatar } from 'antd'
+import { Button, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography, Avatar } from 'antd'
 import { UserOutlined, EditOutlined, DeleteOutlined, LockOutlined, UnlockOutlined, EyeOutlined, EyeInvisibleOutlined, CameraOutlined } from '@ant-design/icons'
 import { formatDate } from '@/utils/format'
 
 const { Title, Text } = Typography
 const { Item } = Form
-const { Option } = Select
 const { Password } = Input
 
 const Users = () => {
@@ -33,7 +32,21 @@ const Users = () => {
     }
   }
 
-  useEffect(() => { fetchUsers() }, [])
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const data = await api.get('/users')
+        if (!cancelled) setUsers(Array.isArray(data) ? data : [])
+      } catch {
+        if (!cancelled) window.toastify('Failed to load users', 'error')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const openEdit = (record) => {
     setEditingUser(record)
@@ -117,7 +130,7 @@ const Users = () => {
       title: 'Name',
       dataIndex: 'fullName',
       key: 'fullName',
-      render: (name, record) => (
+      render: (name) => (
         <Text style={{ fontWeight: 500 }}>{name || '—'}</Text>
       ),
     },
@@ -144,7 +157,7 @@ const Users = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      render: (status, record) => (
+      render: (status) => (
         <Tag color={status === 'active' ? 'green' : 'red'}>
           {status === 'active' ? 'Active' : 'Blocked'}
         </Tag>

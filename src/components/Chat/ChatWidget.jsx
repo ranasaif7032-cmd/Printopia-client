@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '@/context/Auth'
 import { createOrGetChat, markMessagesAsRead, getChat, subscribeToMessages } from '@/utils/chat'
 import { Button, Input, Avatar, Typography, Badge, message as antMsg } from 'antd'
@@ -38,7 +38,8 @@ const ChatWidget = () => {
   const animationFrameRef = useRef(null)
   const canvasRef = useRef(null)
 
-  const initChat = async () => {
+  const initChat = useCallback(async () => {
+    if (!user) return
     try {
       const chat = await createOrGetChat(user.uid, user.email, user.fullName || 'Customer')
       if (chat.error === 'blocked') {
@@ -61,15 +62,16 @@ const ChatWidget = () => {
     } catch (err) {
       console.error('Chat init error:', err)
     }
-  }
+  }, [user])
 
   useEffect(() => {
     if (!isAuth || !user) return
-    initChat()
+    const timer = setTimeout(() => { initChat() }, 0)
     return () => {
+      clearTimeout(timer)
       if (unsubscribeRef.current) unsubscribeRef.current()
     }
-  }, [isAuth, user])
+  }, [isAuth, user, initChat])
 
   // Poll chat status every 3 seconds
   useEffect(() => {
@@ -124,7 +126,7 @@ const ChatWidget = () => {
       reInitTimerRef.current = setTimeout(() => initChat(), 1500)
       return () => { clearTimeout(reInitTimerRef.current) }
     }
-  }, [chatId, isAuth, user, blocked])
+  }, [chatId, isAuth, user, blocked, initChat])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -247,7 +249,7 @@ const ChatWidget = () => {
       }, 1000)
 
       drawWaveform()
-    } catch (err) {
+    } catch {
       antMsg.error('Microphone access denied')
     }
   }

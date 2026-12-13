@@ -1,5 +1,17 @@
+const normalizeApiBase = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return ''
+  let clean = rawUrl.trim().replace(/^https?:\/\/(https?:\/\/)/i, '$1').replace(/\/+$/, '')
+  if (!clean) return ''
+  if (!clean.toLowerCase().endsWith('/api')) {
+    clean = `${clean}/api`
+  }
+  return clean
+}
+
+const envApiBase = normalizeApiBase(import.meta.env.VITE_API_URL)
+
 const candidateBases = [
-  import.meta.env.VITE_API_URL,
+  envApiBase,
   'http://localhost:5000/api',
   'http://localhost:8000/api',
 ].filter(Boolean)

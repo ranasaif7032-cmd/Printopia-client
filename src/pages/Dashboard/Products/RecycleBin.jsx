@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@/config/api'
-import { Button, Card, Col, Form, Image, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Table, Tag, Typography } from 'antd'
-import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Form, Image, Input, InputNumber, Modal, Popconfirm, Row, Space, Table, Tag, Typography } from 'antd'
+import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { formatCurrency, formatDate } from '@/utils/format'
 
 const { Title } = Typography
@@ -29,15 +29,21 @@ const ProductRecycleBin = () => {
     }
   }
 
-  useEffect(() => { fetchData() }, [])
-
-  const openEdit = (product) => {
-    setEditingProduct(product)
-    form.setFieldsValue({ ...product, featured: product.featured || false })
-    setImageFile(null)
-    setImagePreview(product.images?.[0] || null)
-    setModalOpen(true)
-  }
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const all = await api.get('/products?all=true')
+        if (!cancelled) setProducts(all.filter(p => p.isDeleted === true))
+      } catch {
+        // ignore
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const handleRestore = async (id) => {
     await api.put(`/products/${id}/restore`)

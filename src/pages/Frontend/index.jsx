@@ -10,7 +10,7 @@ import Contact from "./Contact"
 import Header from "@/components/Header"
 import Footer from "@/components/Footer"
 import NoPage from "@/components/Misc/NoPage"
-import ChatWidget from "@/components/Chat/ChatWidget"
+import FloatingWhatsAppButton from "@/components/Misc/FloatingWhatsAppButton"
 
 const Frontend = () => {
   return (
@@ -28,7 +28,7 @@ const Frontend = () => {
         <Route path="*" element={<NoPage />} />
       </Routes>
       <Footer />
-      <ChatWidget />
+      <FloatingWhatsAppButton />
     </>
   )
 }

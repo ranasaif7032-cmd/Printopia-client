@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import { PlayCircleFilled, PictureOutlined, VideoCameraOutlined } from '@ant-design/icons'
 
-const ProductCardMedia = ({ product }) => {
-  const image1 = product?.imageURL || product?.images?.[0] || null
-  const image2 = product?.imageURL2 || (product?.images?.[1] && product.images[1] !== image1 ? product.images[1] : null)
+const ProductCardMedia = ({ product, customImage = null, square = true, showControls = true, flush = false }) => {
+  const image1 = customImage || product?.imageURL || product?.images?.[0] || null
+  const primaryOriginal = product?.imageURL || product?.images?.[0] || null
+  const secondaryCandidate =
+    product?.imageURL2 ||
+    (product?.images?.[1] && product.images[1] !== primaryOriginal ? product.images[1] : null)
+  const image2 =
+    secondaryCandidate && secondaryCandidate !== image1
+      ? secondaryCandidate
+      : customImage && primaryOriginal && primaryOriginal !== customImage
+        ? primaryOriginal
+        : null
   const videoUrl = product?.videoURL || null
 
   const mediaList = []
@@ -21,13 +30,13 @@ const ProductCardMedia = ({ product }) => {
       style={{
         position: 'relative',
         width: '100%',
-        aspectRatio: '4/3',
-        background: '#050505',
+        aspectRatio: square ? '1 / 1' : '4 / 3',
+        background: flush ? 'transparent' : '#0A0A0A',
         overflow: 'hidden',
       }}
     >
       {/* Media Switcher Badge if multiple media exist */}
-      {mediaList.length > 1 && (
+      {showControls && mediaList.length > 1 && (
         <div
           style={{
             position: 'absolute',
@@ -100,22 +109,34 @@ const ProductCardMedia = ({ product }) => {
           />
         </div>
       ) : activeMedia?.type === 'image' ? (
-        <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            position: 'relative',
+            padding: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: flush ? 'transparent' : '#0A0A0A',
+          }}
+        >
           <img
             alt={product?.name || 'Product'}
             src={activeMedia.url}
             style={{
               width: '100%',
               height: '100%',
-              objectFit: 'cover',
+              objectFit: 'contain',
+              objectPosition: 'center',
               display: 'block',
             }}
             onError={(e) => {
-              e.target.src = 'https://placehold.co/400x300?text=No+Image'
+              e.target.src = 'https://placehold.co/400x400?text=No+Image'
             }}
           />
           {/* Quick Play Trigger Overlay if Video is available and in image mode */}
-          {videoUrl && (
+          {showControls && videoUrl && (
             <div
               onClick={(e) => {
                 e.stopPropagation()
@@ -148,15 +169,33 @@ const ProductCardMedia = ({ product }) => {
         </div>
       ) : (
         /* Fallback No Media */
-        <img
-          alt={product?.name || 'Product'}
-          src="https://placehold.co/400x300?text=No+Media"
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-        />
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            padding: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: flush ? 'transparent' : '#0A0A0A',
+          }}
+        >
+          <img
+            alt={product?.name || 'Product'}
+            src="https://placehold.co/400x400?text=No+Media"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              objectPosition: 'center',
+              display: 'block',
+            }}
+          />
+        </div>
       )}
 
       {/* Out of Stock Overlay */}
-      {isOutOfStock && (
+      {showControls && isOutOfStock && (
         <div
           style={{
             position: 'absolute',

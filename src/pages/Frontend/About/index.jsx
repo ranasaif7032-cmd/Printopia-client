@@ -1,5 +1,5 @@
 import { Typography, Row, Col } from 'antd'
-import { ShopOutlined, SafetyOutlined, StarOutlined, PrinterOutlined, GiftOutlined, RocketOutlined } from '@ant-design/icons'
+import { PrinterOutlined, GiftOutlined, RocketOutlined } from '@ant-design/icons'
 
 const { Title, Paragraph } = Typography
 

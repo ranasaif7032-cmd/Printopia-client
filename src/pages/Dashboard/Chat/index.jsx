@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@/config/api'
 import { Button, Input, Avatar, Spin, Tag, Typography, Empty, Badge, Popconfirm, message as antMsg } from 'antd'
-import { SendOutlined, UserOutlined, CloseCircleOutlined, ArrowLeftOutlined, CustomerServiceOutlined, DeleteOutlined, StopOutlined, CheckCircleOutlined, PaperClipOutlined, FilePdfOutlined, AudioOutlined, PauseOutlined } from '@ant-design/icons'
+import { SendOutlined, CloseCircleOutlined, ArrowLeftOutlined, CustomerServiceOutlined, DeleteOutlined, StopOutlined, PaperClipOutlined, FilePdfOutlined, AudioOutlined, PauseOutlined } from '@ant-design/icons'
 import { formatDateTime } from '@/utils/format'
 
 const { Text } = Typography
@@ -33,7 +33,6 @@ const Chat = () => {
   const canvasRef = useRef(null)
 
   useEffect(() => {
-    setLoading(true)
     const fetchChats = async () => {
       try {
         const data = await api.get('/chats')
@@ -51,10 +50,7 @@ const Chat = () => {
   }, [])
 
   useEffect(() => {
-    if (!selectedChat) {
-      setMessages([])
-      return
-    }
+    if (!selectedChat) return
     let msgInterval
     const fetchMessages = async () => {
       try {
@@ -180,7 +176,7 @@ const Chat = () => {
       }, 1000)
 
       drawWaveform()
-    } catch (err) {
+    } catch {
       antMsg.error('Microphone access denied')
     }
   }

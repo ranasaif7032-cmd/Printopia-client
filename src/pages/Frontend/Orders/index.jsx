@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/context/Auth'
 import { api } from '@/config/api'
 import { Card, Col, Empty, Row, Spin, Tag, Typography, Popconfirm, Button } from 'antd'
-import { ShoppingOutlined, DeleteOutlined } from '@ant-design/icons'
+import { ShoppingOutlined, DeleteOutlined, StarOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { formatDate, formatCurrency } from '@/utils/format'
 
@@ -132,7 +132,20 @@ const Orders = () => {
                     {order.items?.map((item, i) => (
                       <tr key={item.id || i} style={{ borderBottom: '1px dotted var(--border-divider)' }}>
                         <td style={{ padding: '6px 4px', fontFamily: 'inherit', color: 'var(--text-primary)' }}>{i + 1}</td>
-                        <td style={{ padding: '6px 4px', fontFamily: 'inherit', color: 'var(--text-primary)' }}>{item.name}</td>
+                        <td style={{ padding: '6px 4px', fontFamily: 'inherit', color: 'var(--text-primary)' }}>
+                          <div>{item.name}</div>
+                          {order.status === 'delivered' && (item.id || item._id) && (
+                            <Button
+                              type="link"
+                              size="small"
+                              icon={<StarOutlined />}
+                              onClick={() => navigate(`/shop/${item.id || item._id}#reviews`)}
+                              style={{ padding: 0, height: 'auto', fontSize: 12, color: '#0866F5', fontFamily: 'inherit' }}
+                            >
+                              Rate &amp; Review Product
+                            </Button>
+                          )}
+                        </td>
                         <td style={{ padding: '6px 4px', textAlign: 'center', fontFamily: 'inherit', color: 'var(--text-secondary)' }}>{item.quantity} {item.unit || 'pcs'}</td>
                         <td style={{ padding: '6px 4px', textAlign: 'right', fontFamily: 'inherit', color: 'var(--text-secondary)' }}>Rs {formatCurrency(item.price)}</td>
                         <td style={{ padding: '6px 4px', textAlign: 'right', fontFamily: 'inherit', color: 'var(--text-heading)', fontWeight: 'bold' }}>Rs {formatCurrency(item.price * item.quantity)}</td>

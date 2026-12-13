@@ -7,7 +7,7 @@ import {
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined,
   PictureOutlined, VideoCameraOutlined, PlayCircleOutlined,
-  CloseCircleOutlined, EyeOutlined, CheckCircleOutlined, LoadingOutlined
+  CloseCircleOutlined, CheckCircleOutlined, LoadingOutlined
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { formatCurrency } from '@/utils/format'
@@ -78,7 +78,24 @@ const Products = () => {
   }
 
   useEffect(() => {
-    fetchData()
+    let cancelled = false
+    const load = async () => {
+      try {
+        const [prodData, catData] = await Promise.all([
+          api.get('/products'),
+          api.get('/categories'),
+        ])
+        if (cancelled) return
+        setProducts(Array.isArray(prodData) ? prodData : [])
+        setCategories(Array.isArray(catData) ? catData : [])
+      } catch {
+        // ignore
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
   }, [])
 
   const resetMediaStates = () => {
@@ -120,6 +137,7 @@ const Products = () => {
     setEditingProduct(null)
     form.resetFields()
     form.setFieldValue('featured', false)
+    form.setFieldValue('dimensionUnit', 'CM')
     setSelectedParentCategory(null)
     resetMediaStates()
     setModalOpen(true)
@@ -134,6 +152,9 @@ const Products = () => {
       category: parentCat,
       subcategory: product.subcategory || '',
       featured: product.featured || false,
+      width: product.width ?? undefined,
+      length: product.length ?? undefined,
+      dimensionUnit: product.dimensionUnit || 'CM',
     })
     resetMediaStates()
     const img1 = product.imageURL || product.images?.[0] || null
@@ -396,6 +417,11 @@ const Products = () => {
       formData.append('featured', values.featured || false)
       formData.append('description', values.description || '')
 
+      // Product Dimensions (optional width, length, and unit)
+      formData.append('width', values.width != null && values.width !== '' ? String(Number(values.width)) : '')
+      formData.append('length', values.length != null && values.length !== '' ? String(Number(values.length)) : '')
+      formData.append('dimensionUnit', values.dimensionUnit || 'CM')
+
       // Handle Image 1 data
       if (image1File) {
         formData.append('image1', image1File)
@@ -542,6 +568,18 @@ const Products = () => {
       render: (v) => v ?? '-',
     },
     {
+      title: 'Dimensions',
+      key: 'dimensions',
+      render: (_, r) => {
+        if (!r.width && !r.length) return <span style={{ color: 'var(--text-muted)' }}>-</span>
+        const unit = r.dimensionUnit || 'CM'
+        const parts = []
+        if (r.width) parts.push(`W: ${r.width} ${unit}`)
+        if (r.length) parts.push(`L: ${r.length} ${unit}`)
+        return <Tag color="geekblue">{parts.join(' × ')}</Tag>
+      },
+    },
+    {
       title: 'Featured',
       dataIndex: 'featured',
       key: 'featured',
@@ -576,11 +614,24 @@ const Products = () => {
   const categoryOptions = [
     { value: 'Hajj & Umrah', label: 'Hajj & Umrah' },
     ...categories
-      .filter((c) => c.name?.toLowerCase() !== 'hajj & umrah')
+      .filter((c) => !c.parentCategory && c.name?.toLowerCase() !== 'hajj & umrah')
       .map((c) => ({ value: c.name, label: c.name })),
   ]
 
-  const subOptions = getSubcategoryOptions(selectedParentCategory)
+  const dbSubcategories = selectedParentCategory
+    ? categories
+      .filter((c) => c.parentCategory && c.parentCategory.toLowerCase() === String(selectedParentCategory).trim().toLowerCase())
+      .map((c) => ({ value: c.name, label: c.name }))
+    : []
+
+  const staticSubOptions = getSubcategoryOptions(selectedParentCategory)
+  const seenSubNames = new Set()
+  const subOptions = [...dbSubcategories, ...staticSubOptions].filter((opt) => {
+    const key = String(opt.value || '').toLowerCase()
+    if (!key || seenSubNames.has(key)) return false
+    seenSubNames.add(key)
+    return true
+  })
 
   return (
     <>
@@ -728,6 +779,56 @@ const Products = () => {
             <Col xs={24} sm={8}>
               <Item label="Featured Product" name="featured" valuePropName="checked">
                 <Switch checkedChildren="Yes" unCheckedChildren="No" />
+              </Item>
+            </Col>
+          </Row>
+
+          {/* Product Dimensions (Optional) */}
+          <Row gutter={16}>
+            <Col xs={24} sm={8}>
+              <Item
+                label="Product Width"
+                name="width"
+                rules={[
+                  {
+                    validator: (_, value) => {
+                      if (value === undefined || value === null || value === '') return Promise.resolve()
+                      return Number(value) > 0
+                        ? Promise.resolve()
+                        : Promise.reject(new Error('Width must be greater than 0'))
+                    },
+                  },
+                ]}
+              >
+                <InputNumber min={0.01} step={0.1} placeholder="e.g. 12.5" style={{ width: '100%' }} />
+              </Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Item
+                label="Product Length"
+                name="length"
+                rules={[
+                  {
+                    validator: (_, value) => {
+                      if (value === undefined || value === null || value === '') return Promise.resolve()
+                      return Number(value) > 0
+                        ? Promise.resolve()
+                        : Promise.reject(new Error('Length must be greater than 0'))
+                    },
+                  },
+                ]}
+              >
+                <InputNumber min={0.01} step={0.1} placeholder="e.g. 18" style={{ width: '100%' }} />
+              </Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Item label="Measurement Unit" name="dimensionUnit" initialValue="CM">
+                <Select
+                  options={[
+                    { value: 'CM', label: 'CM' },
+                    { value: 'Inches', label: 'Inches' },
+                  ]}
+                />
               </Item>
             </Col>
           </Row>

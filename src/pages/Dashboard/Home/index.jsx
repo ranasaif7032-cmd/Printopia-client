@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react'
 import { api } from '@/config/api'
 import { formatCurrency } from '@/utils/format'
-import { Card, Col, Row, Statistic, Typography, Alert, Tabs, Table, Tag } from 'antd'
+import { Card, Col, Row, Statistic, Typography, Alert, Table, Tag } from 'antd'
 import {
   ShoppingOutlined, ShoppingCartOutlined, UserOutlined,
   AppstoreOutlined, DollarOutlined, WarningOutlined,
-  FileTextOutlined, RiseOutlined, BarChartOutlined, LineChartOutlined,
+  RiseOutlined, BarChartOutlined, LineChartOutlined,
   PieChartOutlined, StockOutlined, TrophyOutlined, DownOutlined
 } from '@ant-design/icons'
 import { useTheme } from '@/context/Theme'
-import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2'
+import { Bar, Line, Doughnut } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
   CategoryScale, LinearScale, BarElement, LineElement, ArcElement,

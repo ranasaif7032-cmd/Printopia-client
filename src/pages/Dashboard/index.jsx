@@ -5,12 +5,17 @@ import {
   DashboardOutlined, ShoppingOutlined, ShoppingCartOutlined,
   AppstoreOutlined, LogoutOutlined, ShopOutlined, MenuOutlined,
   DollarOutlined, FileTextOutlined, StockOutlined, TeamOutlined,
-  MessageOutlined, SafetyOutlined, TagOutlined
+  MessageOutlined, SafetyOutlined, TagOutlined, ApartmentOutlined, StarOutlined,
+  PictureOutlined, FireOutlined
 } from "@ant-design/icons"
 import Home from "./Home"
 import Products from "./Products"
 import Orders from "./Orders"
 import Categories from "./Categories"
+import AllCategories from "./AllCategories"
+import Reviews from "./Reviews"
+import HeroSlider from "./HeroSlider"
+import BestSellers from "./BestSellers"
 import Sales from "./Sales"
 import Bills from "./Bills"
 import Stock from "./Stock"
@@ -47,8 +52,12 @@ const Dashboard = () => {
       case '/dashboard/bills': return 'Invoicing & Bills'
       case '/dashboard/offers':
       case '/dashboard/add-offer': return 'Add & Manage Offers'
+      case '/dashboard/hero-slider': return 'Hero Slider Management'
+      case '/dashboard/best-sellers': return 'Best-Selling Offers'
       case '/dashboard/chat': return 'Customer Chat Support'
       case '/dashboard/categories': return 'Product Categories'
+      case '/dashboard/all-categories': return 'All Categories'
+      case '/dashboard/reviews': return 'Customer Reviews'
       case '/dashboard/users': return 'User Management'
       default: return 'Admin Console'
     }
@@ -63,8 +72,12 @@ const Dashboard = () => {
     { key: "/dashboard/sales", icon: <DollarOutlined />, label: <Link to="/dashboard/sales">Sales Records</Link> },
     { key: "/dashboard/bills", icon: <FileTextOutlined />, label: <Link to="/dashboard/bills">Bill Records</Link> },
     { key: "/dashboard/offers", icon: <TagOutlined />, label: <Link to="/dashboard/offers">Offers (Add Offer)</Link> },
+    { key: "/dashboard/hero-slider", icon: <PictureOutlined />, label: <Link to="/dashboard/hero-slider">Hero Slider</Link> },
+    { key: "/dashboard/best-sellers", icon: <FireOutlined />, label: <Link to="/dashboard/best-sellers">Best-Selling Offers</Link> },
     { key: "/dashboard/chat", icon: <MessageOutlined />, label: <Link to="/dashboard/chat">Chat Support</Link> },
     { key: "/dashboard/categories", icon: <AppstoreOutlined />, label: <Link to="/dashboard/categories">Categories</Link> },
+    { key: "/dashboard/all-categories", icon: <ApartmentOutlined />, label: <Link to="/dashboard/all-categories">All Categories</Link> },
+    { key: "/dashboard/reviews", icon: <StarOutlined />, label: <Link to="/dashboard/reviews">Customer Reviews</Link> },
     { key: "/dashboard/users", icon: <TeamOutlined />, label: <Link to="/dashboard/users">Users</Link> },
     { type: "divider" },
     { key: "/", icon: <ShopOutlined />, label: <Link to="/">View Store</Link> },
@@ -217,8 +230,12 @@ const Dashboard = () => {
               <Route path="/bills" element={<Bills />} />
               <Route path="/offers" element={<Offers />} />
               <Route path="/add-offer" element={<Offers />} />
+              <Route path="/hero-slider" element={<HeroSlider />} />
+              <Route path="/best-sellers" element={<BestSellers />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/categories" element={<Categories />} />
+              <Route path="/all-categories" element={<AllCategories />} />
+              <Route path="/reviews" element={<Reviews />} />
               <Route path="/users" element={<Users />} />
               <Route path="*" element={<NoPage />} />
             </Routes>

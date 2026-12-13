@@ -12,15 +12,16 @@ const { Item } = Form
 const Checkout = () => {
   const { user } = useAuth()
   const { cart, cartTotal, clearCart } = useCart()
-  const [state, setState] = useState({ fullName: '', phone: '', address: '', city: '', zip: '' })
+  const [state, setState] = useState(() => ({
+    fullName: user?.fullName || '',
+    phone: '',
+    address: '',
+    city: '',
+    zip: '',
+  }))
+  const [billRef] = useState(() => Date.now().toString().slice(-8).toUpperCase())
   const [isProcessing, setIsProcessing] = useState(false)
   const navigate = useNavigate()
-
-  useEffect(() => {
-    if (user) {
-      setState(prev => ({ ...prev, fullName: prev.fullName || user.fullName || '' }))
-    }
-  }, [user])
 
   useEffect(() => {
     if (!user) { navigate('/auth/login'); return }
@@ -134,7 +135,7 @@ const Checkout = () => {
               <Row justify="space-between">
                 <Col>
                   <Text style={{ fontFamily: 'inherit', fontSize: 13, color: 'var(--text-primary)' }}>
-                    Bill No: BILL-{Date.now().toString().slice(-8).toUpperCase()}
+                    Bill No: BILL-{billRef}
                   </Text>
                 </Col>
                 <Col>

@@ -21,7 +21,8 @@
   <script>
     (function () {
       try {
-        var savedTheme = localStorage.getItem('theme_mode') || localStorage.getItem('theme') || 'dark';
+        var saved = localStorage.getItem('theme_mode') || localStorage.getItem('theme');
+        var savedTheme = saved === 'light' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', savedTheme);
         document.documentElement.style.colorScheme = savedTheme;
         if (savedTheme === 'light') {

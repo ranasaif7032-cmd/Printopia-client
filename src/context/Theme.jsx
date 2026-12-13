@@ -7,14 +7,10 @@ export const ThemeProvider = ({ children }) => {
     try {
       const saved = localStorage.getItem('theme_mode') || localStorage.getItem('theme')
       if (saved === 'dark' || saved === 'light') return saved
-      if (typeof window !== 'undefined' && window.matchMedia) {
-        if (window.matchMedia('(prefers-color-scheme: light)').matches) return 'light'
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
-      }
     } catch {
       // Fallback
     }
-    // Default to Dark Mode as per Printopia design reference
+    // Always default to Dark Mode for first-time visitors (ignore browser light-mode preference)
     return 'dark'
   })
 
@@ -61,6 +57,7 @@ export const ThemeProvider = ({ children }) => {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = () => {
   const context = useContext(ThemeContext)
   if (!context) {

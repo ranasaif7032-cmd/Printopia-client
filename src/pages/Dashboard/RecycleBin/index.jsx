@@ -58,7 +58,44 @@ const RecycleBin = () => {
     }
   }
 
-  useEffect(() => { fetchAll() }, [])
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const [prodData, catData, orderData, userData] = await Promise.all([
+          api.get('/products?all=true'),
+          api.get('/categories?all=true'),
+          api.get('/orders?all=true'),
+          api.get('/users?all=true'),
+        ])
+        if (cancelled) return
+        const allProd = Array.isArray(prodData) ? prodData : []
+        const allCat = Array.isArray(catData) ? catData : []
+        const allOrd = Array.isArray(orderData) ? orderData : []
+        const allUsr = Array.isArray(userData) ? userData : []
+
+        setProducts(allProd.filter(i => i.isDeleted === true).map(d => ({ ...d, type: 'product' })))
+        setCategories(allCat.filter(i => i.isDeleted === true).map(d => ({ ...d, type: 'category' })))
+        setOrders(allOrd.filter(i => i.isDeleted === true).map(d => ({ ...d, type: 'order' })))
+        setUsers(allUsr.filter(i => i.isDeleted === true).map(d => ({ ...d, type: 'user' })))
+
+        setActiveTab(prev => {
+          if (prev) return prev
+          if (allProd.filter(i => i.isDeleted).length > 0) return 'products'
+          if (allCat.filter(i => i.isDeleted).length > 0) return 'categories'
+          if (allOrd.filter(i => i.isDeleted).length > 0) return 'orders'
+          if (allUsr.filter(i => i.isDeleted).length > 0) return 'users'
+          return 'products'
+        })
+      } catch (err) {
+        console.error(err)
+      } finally {
+        if (!cancelled) setLoading({ products: false, categories: false, orders: false, users: false })
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const typeRoutes = { product: 'products', category: 'categories', order: 'orders', user: 'users' }
 
@@ -148,13 +185,6 @@ const RecycleBin = () => {
     } catch (err) {
       window.toastify(err?.message || 'Failed to delete', 'error')
     }
-  }
-
-  const handleEdit = (item) => {
-    setEditingItem(item)
-    form.setFieldsValue(item)
-    setImagePreview(item.images?.[0] || item.image || null)
-    setModalOpen(true)
   }
 
   const handleSubmit = async () => {

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@/config/api'
 import { useAuth } from '@/context/Auth'
-import { Button, Card, Col, Form, Image, Input, Modal, Popconfirm, Row, Table, Typography } from 'antd'
+import { Button, Card, Col, Form, Image, Input, Modal, Popconfirm, Row, Select, Table, Tag, Typography } from 'antd'
 import { PlusOutlined, DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons'
 import { formatDate } from '@/utils/format'
 
@@ -51,6 +51,7 @@ const Categories = () => {
       name: category.name,
       slug: category.slug,
       icon: category.icon,
+      parentCategory: category.parentCategory || undefined,
     })
     setImageFile(null)
     setImagePreview(category.image || null)
@@ -87,6 +88,7 @@ const Categories = () => {
       formData.append('name', values.name)
       formData.append('slug', values.slug || values.name.toLowerCase().replace(/\s+/g, '-'))
       formData.append('icon', values.icon || '📦')
+      formData.append('parentCategory', values.parentCategory || '')
       if (imageFile) {
         formData.append('image', imageFile)
       }
@@ -111,9 +113,19 @@ const Categories = () => {
     }
   }
 
+  const mainCategoryOptions = categories
+    .filter((c) => !c.parentCategory && c._id !== editingCategory?._id)
+    .map((c) => ({ value: c.name, label: c.name }))
+
   const columns = [
     { title: 'Image', dataIndex: 'image', key: 'image', render: (img) => <Image width={60} src={img || 'https://placehold.co/60'} /> },
     { title: 'Name', dataIndex: 'name', key: 'name' },
+    {
+      title: 'Type / Parent',
+      dataIndex: 'parentCategory',
+      key: 'parentCategory',
+      render: (parent) => parent ? <Tag color="cyan">Sub of: {parent}</Tag> : <Tag color="blue">Main Category</Tag>,
+    },
     { title: 'Slug', dataIndex: 'slug', key: 'slug' },
     { title: 'Created', dataIndex: 'createdAt', key: 'createdAt', render: (v) => formatDate(v) },
     {
@@ -163,6 +175,18 @@ const Categories = () => {
             <Col xs={24} sm={12}>
               <Item label="Slug (URL)" name="slug">
                 <Input placeholder="auto-generated from name" />
+              </Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col xs={24}>
+              <Item label="Parent Category (Optional — leave empty to create a Main Category)" name="parentCategory">
+                <Select
+                  allowClear
+                  showSearch
+                  placeholder="None (Main Category)"
+                  options={mainCategoryOptions}
+                />
               </Item>
             </Col>
           </Row>

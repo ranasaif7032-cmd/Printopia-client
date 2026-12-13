@@ -1,9 +1,10 @@
 import { Button, Col, Form, Input, Row, Typography } from 'antd'
 import { useState } from 'react'
-import { MailOutlined, PhoneOutlined, EnvironmentOutlined, SendOutlined } from '@ant-design/icons'
+import { MailOutlined, PhoneOutlined, EnvironmentOutlined, SendOutlined, WhatsAppOutlined } from '@ant-design/icons'
 import { api } from '@/config/api'
+import { SOCIAL_CONFIG, formatWhatsAppDisplay, getWhatsAppUrl } from '@/config/social'
 
-const { Title, Paragraph, Text } = Typography
+const { Title, Paragraph } = Typography
 const { Item } = Form
 const { TextArea } = Input
 
@@ -51,10 +52,37 @@ const Contact = () => {
             style={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', boxShadow: 'var(--shadow-card)' }}
           >
             <Title level={4}><MailOutlined style={{ color: '#0866F5' }} /> Email Us</Title>
-            <Paragraph style={{ color: 'var(--text-secondary)', marginBottom: 0 }}>
+            <Paragraph style={{ color: 'var(--text-secondary)', marginBottom: 12 }}>
               printopiapk905@gmail.com
-
             </Paragraph>
+            <div
+              style={{
+                paddingTop: 12,
+                borderTop: '1px solid var(--border-divider)',
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              <WhatsAppOutlined style={{ fontSize: 20, color: '#25D366' }} />
+              <span style={{ fontWeight: 600, color: 'var(--text-heading)' }}>WhatsApp:</span>
+              <a
+                href={getWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Chat on WhatsApp (${SOCIAL_CONFIG.whatsappNumber})`}
+                style={{
+                  color: '#25D366',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                {formatWhatsAppDisplay()} (Chat Now →)
+              </a>
+            </div>
           </div>
           <div
             className="p-4 border rounded-3 mb-3"

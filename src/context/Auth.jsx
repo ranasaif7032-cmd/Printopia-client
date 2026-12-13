@@ -1,27 +1,23 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { api } from '@/config/api'
 
 const Auth = createContext()
 
 const AuthContext = ({ children }) => {
-  const [state, setState] = useState({ isAuth: false, user: null, userRole: null, isAppLoading: true })
-
-  useEffect(() => {
+  const [state, setState] = useState(() => {
     const token = localStorage.getItem('token')
     const savedUser = localStorage.getItem('user')
     if (token && savedUser) {
       try {
         const user = JSON.parse(savedUser)
-        setState({ isAuth: true, user, userRole: user.role, isAppLoading: false })
+        return { isAuth: true, user, userRole: user.role, isAppLoading: false }
       } catch {
         localStorage.removeItem('token')
         localStorage.removeItem('user')
-        setState({ isAuth: false, user: null, userRole: null, isAppLoading: false })
       }
-    } else {
-      setState({ isAuth: false, user: null, userRole: null, isAppLoading: false })
     }
-  }, [])
+    return { isAuth: false, user: null, userRole: null, isAppLoading: false }
+  })
 
   const handleLogin = async (email, password) => {
     const res = await api.post('/auth/login', { email, password })
